@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Login | Exide Network</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;1,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="login">
+  <form class="card" id="loginForm" novalidate>
+    <span class="brand"><svg viewBox="0 0 40 24" aria-hidden="true"><rect x="1" y="3" width="32" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="2.5"/><rect x="34" y="9" width="4" height="6" rx="1" fill="currentColor"/><path d="M19 5l-6 8h5l-2 6 8-9h-5z" fill="currentColor"/></svg><b>EXIDE</b></span>
+    <h2>Log in</h2>
+    <p>Enter your registered mobile number and passkey.</p>
+    <label for="mobile">Mobile number</label>
+    <input id="mobile" type="tel" inputmode="numeric" maxlength="10" autocomplete="username" required>
+    <label for="passkey">Passkey</label>
+    <input id="passkey" type="password" autocomplete="current-password" required>
+    <div class="error" id="error" role="alert"></div>
+    <button class="primary" id="submit" type="submit">Log in</button>
+  </form>
+</div>
+<script src="js/login.js"></script>
+</body>
+</html>
