@@ -1,6 +1,7 @@
 # Humsafar Battery Network
 
-Battery distribution and rewards platform. Tracks every battery by serial number from factory to State dealer, Mandal dealer, Sub dealer/shop and finally the customer, with tiered points and OTP-verified warranty registration.
+Battery distribution and rewards platform. Tracks every battery by serial number from factory to State dealer, Mandal dealer, Sub dealer/shop and finally the customer, with tiered points and OTP-verified warranty registration. 
+"Demo project for learning purposes, not affiliated with Exide Industries."
 
 ## Roles
 | Role | Code | Sees |
