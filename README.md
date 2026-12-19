@@ -1,7 +1,8 @@
 # Humsafar Battery Network
 
-Battery distribution and rewards platform. Tracks every battery by serial number from factory to State dealer, Mandal dealer, Sub dealer/shop and finally the customer, with tiered points and OTP-verified warranty registration. 
-"Demo project for learning purposes, not affiliated with Exide Industries."
+Battery distribution and rewards platform. Tracks every battery by serial number from factory to State dealer, Mandal dealer, Sub dealer/shop and finally the customer, with tiered points and OTP-verified warranty registration.
+
+> Demo project for learning purposes, not affiliated with Exide Industries.
 
 ## Roles
 | Role | Code | Sees |
@@ -13,29 +14,44 @@ Battery distribution and rewards platform. Tracks every battery by serial number
 | Normal shop | none | No login; bills tracked under parent dealer |
 | Customer | none | Mobile + OTP (Phase 3) |
 
-## Phase 1 (this release)
-Full SQL schema (21 tables), seed data, FastAPI JWT login by code or mobile, role-based network view, lockout after 5 wrong passkeys.
+## Features
+**Phase 1**
+- Full SQL schema (21 tables) with seed data
+- FastAPI JWT login with mobile number + passkey, lockout after 5 wrong attempts
+- Role-based network view and dealer codes
 
-## Phase 2
-- Factory stock: Exide HQ adds serial-numbered batteries (paste list or generate a range)
+**Phase 2**
+- Factory stock: Exide HQ adds serial-numbered batteries (paste a list or generate a range)
 - Billing with GST and auto bill numbers (`MD34567-2026-0001`); stock check, connection rules and serial ownership enforced in one transaction
 - Serial tracking: full journey from factory to the last dealer or shop (sub dealers never see state-level identities)
 - Bill history and printable tax invoice
 
-## Run
+## Run (Windows)
 ```bash
+python -m venv venv
+venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 python database/seed.py
 uvicorn app.main:app --reload
 ```
-Open http://127.0.0.1:8000. Demo passkey for all accounts: `Exide@123`
-Try: `123456` (sub dealer), `34567` (mandal), `ST-TS-01` (state), `EXIDE-HQ` (admin).
+Open http://127.0.0.1:8000 and log in with a mobile number. Demo passkey for all accounts: `Exide@123`
+
+| Role | Mobile |
+|---|---|
+| Admin (HQ) | 9000000001 |
+| State dealer | 9000000002 |
+| Mandal dealer (34567) | 9000000003 |
+| Sub dealer (123456) | 9848000001 |
+
+## Try it
+1. Log in as Admin, create a bill sending 10 batteries to the State dealer.
+2. Log in as State dealer, bill 6 of them to the Mandal dealer.
+3. Log in as Mandal dealer, bill 3 to a sub dealer.
+4. Open **Track serial** with any serial number to see its full journey.
 
 ## Roadmap
-3. Customer registration, OTP, points ledger
-4. Tiers, 15+1 schemes, rewards and redemption approval
-5. Customer portal (fitments, warranty lookup)
+- Phase 3: customer registration with OTP, warranty, points ledger
+- Phase 4: tiers, 15+1 schemes, rewards and redemption approval
+- Phase 5: customer portal (fitments, warranty lookup)
 
-Stack: Python, FastAPI, SQLite (PostgreSQL-ready), HTML/CSS/JS.
-
-Demo project for learning purposes, not affiliated with Exide Industries.
+**Stack:** Python, FastAPI, SQLite (PostgreSQL-ready), HTML/CSS/JS
