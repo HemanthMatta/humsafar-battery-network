@@ -1,13 +1,13 @@
 import re, time
 from pathlib import Path
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
-import jwt
-
+from . import billing, inventory
 from .db import get_db
-from .security import create_token, decode_token, verify_password
+from .deps import current_dealer
+from .security import create_token, verify_password
 
 app = FastAPI(title="Humsafar Battery Network API", version="0.1.0")
 MAX_ATTEMPTS, LOCK_SECONDS = 5, 15 * 60
@@ -40,19 +40,6 @@ def visible_codes(db, d) -> dict:
 def profile(db, d) -> dict:
     return {"id": d["id"], "name": d["name"], "level": d["level"], "mobile": d["mobile"],
             "district": d["district"], "mandal": d["mandal"], "codes": visible_codes(db, d)}
-
-
-def current_dealer(authorization: str = Header(default=""), db=Depends(get_db)):
-    if not authorization.startswith("Bearer "):
-        raise HTTPException(401, "Please log in")
-    try:
-        claims = decode_token(authorization[7:])
-    except jwt.PyJWTError:
-        raise HTTPException(401, "Session expired, log in again")
-    d = db.execute("SELECT * FROM dealers WHERE id = ? AND status = 'ACTIVE'", (claims["sub"],)).fetchone()
-    if not d:
-        raise HTTPException(401, "Account not active")
-    return d
 
 
 @app.post("/api/auth/login")
@@ -98,6 +85,8 @@ def network(d=Depends(current_dealer), db=Depends(get_db)):
     return {"dealers": subs, "shops": shops}
 
 
+app.include_router(inventory.router)
+app.include_router(billing.router)
 app.mount("/app", StaticFiles(directory=Path(__file__).resolve().parent.parent / "frontend", html=True), name="web")
 
 

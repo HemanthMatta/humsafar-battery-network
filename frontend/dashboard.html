@@ -1,19 +1,14 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dashboard | Exide Network</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;1,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css">
-</head>
+<link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/app.css"><title>Dashboard | Exide Network</title></head>
 <body>
-<header class="top"><span class="brand"><svg viewBox="0 0 40 24" aria-hidden="true"><rect x="1" y="3" width="32" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="2.5"/><rect x="34" y="9" width="4" height="6" rx="1" fill="currentColor"/><path d="M19 5l-6 8h5l-2 6 8-9h-5z" fill="currentColor"/></svg><b>EXIDE</b></span><button class="ghost" id="logout">Log out</button></header>
+<header class="top" id="top"></header>
 <main>
-  <div class="who" id="who"></div>
-  <section><h3 id="dealersTitle"></h3><div class="scroll" id="dealers"></div></section>
-  <section><h3>Shops</h3><div class="scroll" id="shops"></div></section>
+<div class="who" id="who"></div>
+<section><h3 id="dealersTitle"></h3><div class="scroll" id="dealers"></div></section>
+<section><h3>Shops</h3><div class="scroll" id="shops"></div></section>
 </main>
+<script src="js/common.js"></script>
 <script src="js/dashboard.js"></script>
-</body>
-</html>
+</body></html>

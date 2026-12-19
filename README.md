@@ -15,6 +15,12 @@ Battery distribution and rewards platform. Tracks every battery by serial number
 ## Phase 1 (this release)
 Full SQL schema (21 tables), seed data, FastAPI JWT login by code or mobile, role-based network view, lockout after 5 wrong passkeys.
 
+## Phase 2
+- Factory stock: Exide HQ adds serial-numbered batteries (paste list or generate a range)
+- Billing with GST and auto bill numbers (`MD34567-2026-0001`); stock check, connection rules and serial ownership enforced in one transaction
+- Serial tracking: full journey from factory to the last dealer or shop (sub dealers never see state-level identities)
+- Bill history and printable tax invoice
+
 ## Run
 ```bash
 pip install -r requirements.txt
@@ -25,9 +31,10 @@ Open http://127.0.0.1:8000. Demo passkey for all accounts: `Exide@123`
 Try: `123456` (sub dealer), `34567` (mandal), `ST-TS-01` (state), `EXIDE-HQ` (admin).
 
 ## Roadmap
-2. Serial lifecycle, bill generation, movement tracking
 3. Customer registration, OTP, points ledger
 4. Tiers, 15+1 schemes, rewards and redemption approval
 5. Customer portal (fitments, warranty lookup)
 
 Stack: Python, FastAPI, SQLite (PostgreSQL-ready), HTML/CSS/JS.
+
+Demo project for learning purposes, not affiliated with Exide Industries.

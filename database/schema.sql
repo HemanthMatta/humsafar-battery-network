@@ -40,7 +40,7 @@ CREATE TABLE products (
   id INTEGER PRIMARY KEY,
   model_name TEXT NOT NULL UNIQUE,
   battery_type TEXT NOT NULL CHECK (battery_type IN ('BIKE','CAR','INVERTER','COMMERCIAL')),
-  capacity_ah INTEGER, mrp REAL NOT NULL, gst_percent REAL NOT NULL DEFAULT 28,
+  capacity_ah INTEGER, mrp REAL NOT NULL, gst_percent REAL NOT NULL DEFAULT 18,
   warranty_months INTEGER NOT NULL
 );
 
@@ -170,3 +170,4 @@ CREATE INDEX idx_shops_parent ON shops(parent_dealer_id);
 CREATE INDEX idx_movements_serial ON battery_movements(serial_no);
 CREATE INDEX idx_ledger_dealer ON points_ledger(dealer_id);
 CREATE INDEX idx_reg_customer ON battery_registrations(customer_id);
+CREATE INDEX idx_batteries_holder ON batteries(holder_dealer_id, status);

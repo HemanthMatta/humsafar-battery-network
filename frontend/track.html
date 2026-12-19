@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;1,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/app.css"><title>Track serial | Exide Network</title></head>
+<body>
+<header class="top" id="top"></header>
+<main>
+<h2 class="page">Track a battery</h2><p class="sub">Enter a serial number to see its journey from the factory.</p>
+<div class="panel"><div class="row"><div><label for="serial">Serial number</label><input id="serial" placeholder="EXB000001"></div>
+<div><button class="btn" id="go" type="button">Track</button></div></div><div class="msg" id="msg" role="alert"></div></div>
+<div id="result"></div>
+</main>
+<script src="js/common.js"></script>
+<script src="js/track.js"></script>
+</body></html>

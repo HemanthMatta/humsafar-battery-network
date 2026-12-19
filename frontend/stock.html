@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;1,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/app.css"><title>Stock | Exide Network</title></head>
+<body>
+<header class="top" id="top"></header>
+<main>
+<h2 class="page" id="title">Stock</h2><p class="sub" id="sub"></p>
+<div class="panel"><h3>Available by model</h3><div class="scroll" id="summary"></div></div>
+<div class="panel" id="addPanel" hidden><h3>Add factory batteries</h3>
+<div class="row"><div><label for="product">Battery model</label><select id="product"></select></div>
+<div><label for="factory">Factory unit</label><select id="factory"></select></div>
+<div><label for="mfg">Manufactured on</label><input id="mfg" type="date"></div></div>
+<div class="row"><div><label for="prefix">Serial prefix</label><input id="prefix" placeholder="EXB"></div>
+<div><label for="start">Start number</label><input id="start" type="number" min="1" value="1000"></div>
+<div><label for="count">How many</label><input id="count" type="number" min="1" max="5000" value="20"></div>
+<div><button class="btn alt" id="gen" type="button">Fill serials</button></div></div>
+<label for="serials">Serial numbers (one per line, or paste from the factory list)</label><textarea id="serials"></textarea>
+<div class="msg" id="addMsg" role="alert"></div><p><button class="btn" id="addBtn" type="button" style="margin-top:16px">Add to factory stock</button></p></div>
+<div class="panel"><h3>Serial numbers <small id="shown"></small></h3><div class="scroll" id="serialList"></div></div>
+</main>
+<script src="js/common.js"></script>
+<script src="js/stock.js"></script>
+</body></html>
