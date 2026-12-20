@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;1,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/app.css"><title>Register battery | Exide Network</title></head>
+<body>
+<header class="top" id="top"></header>
+<main>
+<h2 class="page">Register battery to customer</h2><p class="sub">Register after the sale. Warranty starts on the purchase date and points are credited once the customer OTP is verified.</p>
+<div class="panel"><h3>1. Battery</h3><div class="row"><div><label for="serial">Serial number</label><input id="serial" placeholder="EXB000001"></div><div><button class="btn" id="check" type="button">Check</button></div></div>
+<div class="facts" id="info" hidden></div><div class="msg" id="msg1" role="alert"></div></div>
+<div class="panel" id="p2" hidden><h3>2. Customer and vehicle</h3>
+<div class="row"><div><label for="first">First name</label><input id="first"></div><div><label for="last">Last name</label><input id="last"></div><div><label for="mobile">Customer mobile</label><input id="mobile" type="tel" inputmode="numeric" maxlength="10"></div></div>
+<div class="row" style="margin-top:12px"><div><label for="date">Purchase date</label><input id="date" type="date"></div>
+<div data-vehicle><label for="vtype">Vehicle type</label><select id="vtype"><option value="BIKE">Bike</option><option value="CAR">Car</option><option value="BUS">Bus</option><option value="LORRY">Lorry</option><option value="OTHER">Other</option></select></div>
+<div data-vehicle><label for="vnum">Vehicle number</label><input id="vnum" placeholder="TS09AB1234"></div></div>
+<p class="sub" id="invNote" hidden style="margin:10px 0 0">Inverter battery: no vehicle details needed.</p>
+<p style="margin-top:16px"><button class="btn" id="sendOtp" type="button">Send OTP to customer</button></p><div class="msg" id="msg2" role="alert"></div></div>
+<div class="panel" id="p3" hidden><h3>3. Verify OTP</h3><div class="row"><div><label for="otp">OTP received by the customer</label><input id="otp" inputmode="numeric" maxlength="6"></div><div><button class="btn" id="confirm" type="button">Register battery</button></div></div>
+<div class="demo" id="demo" hidden></div><div class="msg" id="msg3" role="alert"></div></div>
+<div class="panel" id="done" hidden></div>
+<div class="panel"><h3>Recent registrations</h3><div class="scroll" id="recent"></div></div>
+</main>
+<script src="js/common.js"></script>
+<script src="js/register.js"></script>
+</body></html>

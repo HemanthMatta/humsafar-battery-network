@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title id="pageTitle">Exide Network</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;1,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/app.css"></head>
+<body><div class="login"><div class="card" id="card">
+<span class="brand"><svg viewBox="0 0 40 24" aria-hidden="true"><rect x="1" y="3" width="32" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="2.5"/><rect x="34" y="9" width="4" height="6" rx="1" fill="currentColor"/><path d="M19 5l-6 8h5l-2 6 8-9h-5z" fill="currentColor"/></svg><b>EXIDE</b></span>
+<h2 id="title"></h2><p id="lead"></p>
+<ol class="steps"><li id="s1" class="on">Details</li><li id="s2">Verify OTP</li><li id="s3">Passkey</li></ol>
+
+<div id="step1">
+  <div id="signupFields" hidden>
+    <div class="two"><div><label for="first">First name</label><input id="first"></div><div><label for="last">Last name</label><input id="last"></div></div>
+    <div class="two"><div><label for="area">Area</label><input id="area"></div><div><label for="pin">Pincode</label><input id="pin" inputmode="numeric" maxlength="6"></div></div>
+  </div>
+  <label for="mobile" id="mobileLabel">Registered mobile number</label>
+  <input id="mobile" type="tel" inputmode="numeric" maxlength="10" autocomplete="username">
+  <p class="note" id="note" hidden></p>
+  <button class="primary" id="send" type="button">Send OTP</button>
+</div>
+
+<div id="step2" hidden><label for="otp">Enter the 6-digit OTP</label>
+  <input id="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
+  <div class="demo" id="demo" hidden></div>
+  <button class="primary" id="verify" type="button">Verify OTP</button>
+  <p style="margin-top:12px"><a href="#" class="link" id="resend">Resend OTP</a></p></div>
+
+<div id="step3" hidden>
+  <div id="profile" hidden>
+    <div class="two"><div><label for="pCode">Your code</label><input id="pCode" readonly></div><div><label for="pMobile">Mobile</label><input id="pMobile" readonly></div></div>
+    <label for="pShop">Shop name</label><input id="pShop">
+    <label for="pOwner">Owner name</label><input id="pOwner">
+    <label for="pAddress">Shop address</label><input id="pAddress">
+    <label for="pPin">Pincode</label><input id="pPin" inputmode="numeric" maxlength="6">
+    <label>Shop location (tap the map or drag the pin)</label>
+    <div id="map"></div><p class="note" id="mapNote"></p>
+    <div class="two" style="margin-top:8px"><div><label for="lat">Latitude</label><input id="lat" inputmode="decimal"></div><div><label for="lng">Longitude</label><input id="lng" inputmode="decimal"></div></div>
+    <p style="margin-top:10px"><button class="btn alt" id="locate" type="button">Use my current location</button></p>
+  </div>
+  <label for="passkey">New passkey</label><input id="passkey" type="password" autocomplete="new-password">
+  <p class="note">At least 8 characters, with letters and numbers.</p>
+  <label for="confirm">Confirm passkey</label><input id="confirm" type="password" autocomplete="new-password">
+  <button class="primary" id="save" type="button">Save and finish</button>
+</div>
+
+<div class="error" id="error" role="alert"></div>
+<div class="msg ok" id="done" role="status" hidden>Done. <a class="link" href="index.html">Go to login</a></div>
+<div class="links"><a href="index.html">Back to login</a></div>
+</div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="js/reset.js"></script></body></html>

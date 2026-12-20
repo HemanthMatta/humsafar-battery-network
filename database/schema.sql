@@ -10,15 +10,18 @@ CREATE TABLE dealers (
   parent_id INTEGER REFERENCES dealers(id),
   mobile TEXT NOT NULL UNIQUE,
   gstin TEXT, state TEXT, district TEXT, mandal TEXT, address TEXT,
+  owner_name TEXT, pincode TEXT, latitude REAL, longitude REAL,   -- filled by the dealer at first-time activation
   status TEXT NOT NULL DEFAULT 'ACTIVE',
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  CHECK ((level = 'MANDAL' AND length(code) = 5) OR (level = 'SUB' AND length(code) = 6) OR level IN ('ADMIN','STATE'))
+  CHECK ((level = 'MANDAL' AND length(code) = 5 AND code LIKE '4%')      -- mandal codes: 5 digits starting with 4
+     OR (level = 'SUB' AND length(code) = 6 AND code LIKE '9%')         -- Humsafar codes: 6 digits starting with 9
+     OR level IN ('ADMIN','STATE'))
 );
 
 CREATE TABLE users (                     -- login accounts for dealers (shops have NO login)
   id INTEGER PRIMARY KEY,
   dealer_id INTEGER NOT NULL UNIQUE REFERENCES dealers(id),
-  password_hash TEXT NOT NULL,
+  password_hash TEXT,                    -- NULL until the dealer activates the account with an OTP
   failed_attempts INTEGER NOT NULL DEFAULT 0,
   locked_until INTEGER NOT NULL DEFAULT 0,
   last_login TEXT
@@ -32,7 +35,9 @@ CREATE TABLE shops (                     -- normal shops: no login, no code, no 
 
 CREATE TABLE customers (                 -- login by mobile + OTP
   id INTEGER PRIMARY KEY,
-  first_name TEXT NOT NULL, last_name TEXT, mobile TEXT NOT NULL UNIQUE
+  first_name TEXT NOT NULL, last_name TEXT, mobile TEXT NOT NULL UNIQUE,
+  area TEXT, pincode TEXT, password_hash TEXT,       -- password_hash NULL until the customer registers/activates
+  failed_attempts INTEGER NOT NULL DEFAULT 0, locked_until INTEGER NOT NULL DEFAULT 0
 );
 
 -- ---------- Products & serial tracking ----------
@@ -96,14 +101,16 @@ CREATE TABLE battery_registrations (
   vehicle_type TEXT CHECK (vehicle_type IN ('BIKE','CAR','BUS','LORRY','OTHER')),  -- NULL for inverter
   vehicle_number TEXT,
   warranty_start TEXT NOT NULL, warranty_end TEXT NOT NULL,
-  otp_verified_at TEXT NOT NULL
+  otp_verified_at TEXT NOT NULL,
+  bill_id INTEGER REFERENCES bills(id)
 );
 
 CREATE TABLE otp_logs (
   id INTEGER PRIMARY KEY,
   mobile TEXT NOT NULL, purpose TEXT NOT NULL,   -- REGISTRATION | CUSTOMER_LOGIN | LOOKUP
   otp_hash TEXT NOT NULL, expires_at INTEGER NOT NULL,
-  attempts INTEGER NOT NULL DEFAULT 0, verified INTEGER NOT NULL DEFAULT 0
+  attempts INTEGER NOT NULL DEFAULT 0, verified INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL DEFAULT 0
 );
 
 -- ---------- Points, tiers, schemes, rewards ----------
@@ -171,3 +178,4 @@ CREATE INDEX idx_movements_serial ON battery_movements(serial_no);
 CREATE INDEX idx_ledger_dealer ON points_ledger(dealer_id);
 CREATE INDEX idx_reg_customer ON battery_registrations(customer_id);
 CREATE INDEX idx_batteries_holder ON batteries(holder_dealer_id, status);
+CREATE UNIQUE INDEX uq_points_once ON points_ledger(dealer_id, serial_no, event) WHERE event IN ('PURCHASE','REGISTRATION');

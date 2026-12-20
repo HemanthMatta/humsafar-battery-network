@@ -1,18 +1,18 @@
 # Humsafar Battery Network
 
-Battery distribution and rewards platform. Tracks every battery by serial number from factory to State dealer, Mandal dealer, Sub dealer/shop and finally the customer, with tiered points and OTP-verified warranty registration.
+Battery distribution and rewards platform for Andhra Pradesh. Tracks every battery by serial number from factory to State dealer, Mandal dealer, Sub dealer/shop and finally the customer, with tiered points and OTP-verified warranty registration.
 
 > Demo project for learning purposes, not affiliated with Exide Industries.
 
 ## Roles
-| Role | Code | Sees |
-|---|---|---|
-| Admin (HQ) | EXIDE-HQ | State dealers |
-| State dealer | ST-TS-01 | Mandal dealers only |
-| Mandal dealer | 5 digits (34567) | Own sub dealers + shops |
-| Sub dealer | 6-digit Humsafar code | Own shops; sees own + mandal code |
-| Normal shop | none | No login; bills tracked under parent dealer |
-| Customer | none | Mobile + OTP (Phase 3) |
+| Role | Code | Login | Sees |
+|---|---|---|---|
+| Admin (HQ) | EXIDE-HQ | mobile + passkey | State dealers |
+| State dealer | ST-AP-01 | mobile + passkey | Mandal dealers only |
+| Mandal dealer | 5 digits starting with 4 (43106) | mobile + passkey | Own sub dealers + shops |
+| Sub dealer | 6-digit Humsafar code starting with 9 | mobile + passkey | Own shops; own code + mandal code |
+| Normal shop | none | no login | bills tracked under the parent dealer |
+| Customer | none | mobile + passkey | Own batteries, warranty, seller codes |
 
 ## Features
 **Phase 1**
@@ -22,9 +22,17 @@ Battery distribution and rewards platform. Tracks every battery by serial number
 
 **Phase 2**
 - Factory stock: Exide HQ adds serial-numbered batteries (paste a list or generate a range)
-- Billing with GST and auto bill numbers (`MD34567-2026-0001`); stock check, connection rules and serial ownership enforced in one transaction
-- Serial tracking: full journey from factory to the last dealer or shop (sub dealers never see state-level identities)
+- Billing with GST and auto bill numbers (`MD43106-2026-0001`); stock check, connection rules and serial ownership enforced in one transaction
+- Serial tracking from factory to the last dealer or shop (sub dealers never see state-level identities)
 - Bill history and printable tax invoice
+
+**Phase 3**
+- Dealers are added by their parent (HQ adds state, state adds mandal, mandal adds sub dealers and shops) and activate themselves on first login with OTP, shop details, map location and passkey
+- Shop location pinned on an OpenStreetMap map (latitude and longitude saved)
+- Customer self-registration (name, mobile, area, pincode, OTP, passkey), customer login, and a page with their batteries, warranty and seller codes
+- Forgot passkey (OTP, new passkey + confirm) for registered dealers and customers only
+- Customer battery registration by mandal/sub dealers with customer OTP, warranty dates and a customer bill
+- Points ledger: purchase points and registration points by battery type
 
 ## Run (Windows)
 ```bash
@@ -34,24 +42,26 @@ pip install -r requirements.txt
 python database/seed.py
 uvicorn app.main:app --reload
 ```
-Open http://127.0.0.1:8000 and log in with a mobile number. Demo passkey for all accounts: `Exide@123`
+Open http://127.0.0.1:8000. Demo passkey for the active accounts: `Exide@123`
 
-| Role | Mobile |
-|---|---|
-| Admin (HQ) | 9000000001 |
-| State dealer | 9000000002 |
-| Mandal dealer (34567) | 9000000003 |
-| Sub dealer (123456) | 9848000001 |
+| Account | Code | Mobile | Status |
+|---|---|---|---|
+| Admin (HQ) | EXIDE-HQ | 9000000001 | active |
+| State dealer | ST-AP-01 | 9000000002 | active |
+| Mandal dealer | 43106 | 9848637215 | activate first |
+| Sub dealers | 927341, 963508, 984126, 915872 | 9966224081, 9849807356, 9948069142, 9533331678 | activate first |
+
+The mandal and sub dealer mobile numbers are placeholders. To test with real people, add dealers with their own numbers from the dashboard. OTP is a mock in this demo and is shown on screen instead of being sent by SMS.
 
 ## Try it
-1. Log in as Admin, create a bill sending 10 batteries to the State dealer.
-2. Log in as State dealer, bill 6 of them to the Mandal dealer.
-3. Log in as Mandal dealer, bill 3 to a sub dealer.
-4. Open **Track serial** with any serial number to see its full journey.
+1. Activate the mandal dealer (*First time? Activate dealer account*): OTP, shop details, map pin, passkey.
+2. Log in as Admin and bill batteries to the State dealer, then State to Mandal, then Mandal to a sub dealer.
+3. Activate a sub dealer, log in, open **Register battery** and register one to a customer.
+4. Register as a customer with the same mobile number and see the battery, warranty and seller codes.
+5. Open **Track serial** and **Points**.
 
 ## Roadmap
-- Phase 3: customer registration with OTP, warranty, points ledger
-- Phase 4: tiers, 15+1 schemes, rewards and redemption approval
-- Phase 5: customer portal (fitments, warranty lookup)
+- Phase 4: yearly tiers (financial year Apr-Mar), 15+1 schemes, rewards and redemption approval
+- Phase 5: customer lookup by serial number, fitments and nearby dealer prices, real SMS
 
-**Stack:** Python, FastAPI, SQLite (PostgreSQL-ready), HTML/CSS/JS
+**Stack:** Python, FastAPI, SQLite (PostgreSQL-ready), HTML/CSS/JS, Leaflet + OpenStreetMap

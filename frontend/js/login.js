@@ -2,7 +2,7 @@ const form = document.getElementById("loginForm");
 const errorBox = document.getElementById("error");
 const submit = document.getElementById("submit");
 
-if (localStorage.getItem("token")) location.href = "dashboard.html";
+
 
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -21,7 +21,7 @@ form.addEventListener("submit", async (e) => {
     const data = await res.json();
     if (!res.ok) return showError(data.detail || "Login failed.");
     localStorage.setItem("token", data.token);
-    location.href = "dashboard.html";
+    location.href = data.profile.level === "CUSTOMER" ? "customer.html" : "dashboard.html";
   } catch {
     showError("Cannot reach the server. Check that the API is running.");
   } finally {

@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from .db import get_db
 from .deps import current_dealer
+from .points import rule_map
 
 router = APIRouter(prefix="/api/bills")
 PRICE_FACTOR = {"ADMIN": 0.70, "STATE": 0.78, "MANDAL": 0.85, "SUB": 0.92}   # demo price list: share of MRP by seller level
@@ -23,6 +24,13 @@ def buyers_for(db, d):
         for r in db.execute("SELECT id, name FROM shops WHERE parent_dealer_id = ? ORDER BY name", (d["id"],)):
             out.append({"type": "SHOP", "id": r["id"], "name": r["name"], "code": None, "level": "SHOP"})
     return out
+
+
+def next_bill_no(db, d, year):
+    base = {"ADMIN": "HQ", "STATE": d["code"], "MANDAL": "MD" + d["code"], "SUB": "SD" + d["code"]}[d["level"]]
+    seq = db.execute("SELECT COUNT(*) FROM bills WHERE seller_dealer_id = ? AND substr(bill_date, 1, 4) = ?",
+                     (d["id"], year)).fetchone()[0] + 1
+    return f"{base}-{year}-{seq:04d}"
 
 
 @router.get("/buyers")
@@ -50,7 +58,7 @@ def create_bill(body: BillIn, d=Depends(current_dealer), db=Depends(get_db)):
     try:
         marks = ",".join("?" * len(serials))
         found = {r["serial_no"]: r for r in db.execute(
-            f"SELECT b.serial_no, b.status, b.holder_dealer_id, p.mrp, p.gst_percent FROM batteries b "
+            f"SELECT b.serial_no, b.status, b.holder_dealer_id, p.mrp, p.gst_percent, p.battery_type FROM batteries b "
             f"JOIN products p ON p.id = b.product_id WHERE b.serial_no IN ({marks})", serials)}
 
         def owned(r):
@@ -68,10 +76,7 @@ def create_bill(body: BillIn, d=Depends(current_dealer), db=Depends(get_db)):
             items.append((s, price, gst, round(price + gst, 2)))
             subtotal, gst_total = subtotal + price, gst_total + gst
 
-        base = {"ADMIN": "HQ", "STATE": d["code"], "MANDAL": "MD" + d["code"], "SUB": "SD" + d["code"]}[d["level"]]
-        seq = db.execute("SELECT COUNT(*) FROM bills WHERE seller_dealer_id = ? AND substr(bill_date, 1, 4) = ?",
-                         (d["id"], year)).fetchone()[0] + 1
-        bill_no = f"{base}-{year}-{seq:04d}"
+        bill_no = next_bill_no(db, d, year)
         is_dealer = buyer["type"] == "DEALER"
         cur = db.execute(
             "INSERT INTO bills (bill_no, seller_dealer_id, buyer_type, buyer_dealer_id, buyer_shop_id, bill_date, subtotal, gst_total, total) "
@@ -87,6 +92,13 @@ def create_bill(body: BillIn, d=Depends(current_dealer), db=Depends(get_db)):
                        (status, buyer["id"] if is_dealer else None, None if is_dealer else buyer["id"], s))
             db.execute("INSERT INTO battery_movements (serial_no, from_dealer_id, to_dealer_id, to_shop_id, bill_id, moved_at) VALUES (?,?,?,?,?,?)",
                        (s, d["id"], buyer["id"] if is_dealer else None, None if is_dealer else buyer["id"], bill_id, stamp))
+        if is_dealer:                      # purchase points go to the buying dealer, by battery type
+            rules = rule_map(db)
+            for s_no in serials:
+                pts = rules.get((buyer["level"], "PURCHASE", found[s_no]["battery_type"]), 0)
+                if pts:
+                    db.execute("INSERT OR IGNORE INTO points_ledger (dealer_id, serial_no, event, points, created_at) VALUES (?,?,'PURCHASE',?,?)",
+                               (buyer["id"], s_no, pts, stamp))
         db.commit()
     except Exception:
         db.rollback()
@@ -99,10 +111,10 @@ def list_bills(d=Depends(current_dealer), db=Depends(get_db)):
     rows = db.execute(
         "SELECT b.id, b.bill_no, b.bill_date, b.total, "
         "CASE WHEN b.seller_dealer_id = :me THEN 'SALE' ELSE 'PURCHASE' END AS direction, "
-        "sd.name AS seller_name, COALESCE(bd.name, sh.name) AS buyer_name, "
+        "sd.name AS seller_name, COALESCE(bd.name, sh.name, TRIM(cu.first_name || ' ' || COALESCE(cu.last_name, ''))) AS buyer_name, "
         "(SELECT COUNT(*) FROM bill_items i WHERE i.bill_id = b.id) AS qty "
         "FROM bills b LEFT JOIN dealers sd ON sd.id = b.seller_dealer_id LEFT JOIN dealers bd ON bd.id = b.buyer_dealer_id "
-        "LEFT JOIN shops sh ON sh.id = b.buyer_shop_id "
+        "LEFT JOIN shops sh ON sh.id = b.buyer_shop_id LEFT JOIN customers cu ON cu.id = b.customer_id "
         "WHERE b.seller_dealer_id = :me OR b.buyer_dealer_id = :me ORDER BY b.id DESC LIMIT 200", {"me": d["id"]}).fetchall()
     return [dict(r) for r in rows]
 
@@ -119,13 +131,17 @@ def bill_detail(bill_id: int, d=Depends(current_dealer), db=Depends(get_db)):
         raise HTTPException(404, "Bill not found")
     if b["buyer_type"] == "DEALER":
         buyer = dealer_party(db, b["buyer_dealer_id"])
-    else:
+    elif b["buyer_type"] == "SHOP":
         s = db.execute("SELECT name, owner_name, mobile, address FROM shops WHERE id = ?", (b["buyer_shop_id"],)).fetchone()
         buyer = {**dict(s), "level": "SHOP", "code": None}
+    else:
+        c = db.execute("SELECT first_name, last_name, mobile FROM customers WHERE id = ?", (b["customer_id"],)).fetchone()
+        buyer = {"name": f"{c['first_name']} {c['last_name'] or ''}".strip(), "mobile": c["mobile"], "level": "CUSTOMER", "code": None}
+    reg = db.execute("SELECT vehicle_type, vehicle_number, warranty_start, warranty_end FROM battery_registrations WHERE bill_id = ?", (bill_id,)).fetchone()
     items = db.execute(
         "SELECT i.serial_no, p.model_name, p.battery_type, p.warranty_months, p.gst_percent, i.price, i.gst_amount, i.total "
         "FROM bill_items i JOIN batteries bt ON bt.serial_no = i.serial_no JOIN products p ON p.id = bt.product_id "
         "WHERE i.bill_id = ? ORDER BY i.id", (bill_id,)).fetchall()
     return {"id": b["id"], "bill_no": b["bill_no"], "bill_date": b["bill_date"], "subtotal": b["subtotal"],
             "gst_total": b["gst_total"], "total": b["total"], "seller": dealer_party(db, b["seller_dealer_id"]),
-            "buyer": buyer, "items": [dict(i) for i in items]}
+            "buyer": buyer, "items": [dict(i) for i in items], "registration": dict(reg) if reg else None}

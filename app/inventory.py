@@ -111,5 +111,11 @@ def track(serial: str, d=Depends(current_dealer), db=Depends(get_db)):
     for m in moves:
         to = party(m["sname"], "SHOP") if m["sname"] else party(m["tname"], m["tlevel"])
         journey.append({"at": m["moved_at"], "bill_no": m["bill_no"], "from": party(m["fname"], m["flevel"]), "to": to})
-    return {"serial": b["serial_no"], "model": b["model_name"], "type": b["battery_type"], "status": b["status"],
+    reg = db.execute("SELECT r.warranty_start, r.warranty_end, r.vehicle_type, r.vehicle_number, c.first_name, c.mobile, d2.name AS dealer "
+                     "FROM battery_registrations r JOIN customers c ON c.id = r.customer_id JOIN dealers d2 ON d2.id = r.registered_by_dealer_id "
+                     "WHERE r.serial_no = ?", (serial,)).fetchone()
+    registration = None if not reg else {"customer": reg["first_name"], "mobile": "XXXXXX" + reg["mobile"][-4:], "vehicle_type": reg["vehicle_type"],
+                                         "vehicle_number": reg["vehicle_number"], "warranty_start": reg["warranty_start"],
+                                         "warranty_end": reg["warranty_end"], "registered_by": reg["dealer"]}
+    return {"registration": registration, "serial": b["serial_no"], "model": b["model_name"], "type": b["battery_type"], "status": b["status"],
             "factory": b["factory"], "manufactured_on": b["manufactured_on"], "journey": journey}

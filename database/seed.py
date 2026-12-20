@@ -11,26 +11,20 @@ DB.unlink(missing_ok=True)
 con = sqlite3.connect(DB)
 con.executescript((HERE / "schema.sql").read_text())
 
-dealers = [  # id, name, level, code, parent, mobile, district, mandal
-    (1, "Exide Head Office", "ADMIN", "EXIDE-HQ", None, "9000000001", None, None),
-    (2, "Telangana State Distributors", "STATE", "ST-TS-01", 1, "9000000002", "Hyderabad", None),
-    (3, "Sri Sai Batteries", "MANDAL", "34567", 2, "9000000003", "Ranga Reddy", "Shamshabad"),
-    (4, "Lakshmi Power House", "MANDAL", "45678", 2, "9000000004", "Medchal", "Keesara"),
-    (5, "Ravi Auto Spares", "SUB", "123456", 3, "9848000001", "Ranga Reddy", "Shamshabad"),
-    (6, "Venkat Battery Point", "SUB", "123457", 3, "9848000002", "Ranga Reddy", "Shamshabad"),
-    (7, "Srinivas Motors", "SUB", "123458", 3, "9848000003", "Ranga Reddy", "Rajendranagar"),
-    (8, "Mahesh Batteries", "SUB", "234567", 3, "9848000004", "Ranga Reddy", "Chevella"),
-    (9, "Anand Power Solutions", "SUB", "876900", 3, "9848000005", "Ranga Reddy", "Moinabad"),
-    (10, "Kiran Auto Care", "SUB", "345678", 4, "9848000006", "Medchal", "Keesara"),
-]
-con.executemany("INSERT INTO dealers (id,name,level,code,parent_id,mobile,district,mandal) VALUES (?,?,?,?,?,?,?,?)", dealers)
+STATE = "Andhra Pradesh"
+dealers = [  # id, name, level, code, parent, mobile
+    (1, "Exide Head Office", "ADMIN", "EXIDE-HQ", None, "9000000001"),
+    (2, "Andhra Pradesh State Distributors", "STATE", "ST-AP-01", 1, "9000000002"),
+    (3, "Sri Venkateswara Batteries Sales and Services", "MANDAL", "43106", 2, "9848637215"),
+    (4, "Sri Prakash Battery Works", "SUB", "927341", 3, "9966224081"),
+    (5, "Sri Sai Batteries", "SUB", "963508", 3, "9849807356"),
+    (6, "Krishna Batteries", "SUB", "984126", 3, "9948069142"),
+    (7, "Kalyan Battery Works", "SUB", "915872", 3, "9533331678"),
+]   # placeholder mobiles: replace with real numbers from the app (Add dealer) when testing with real people
+con.executemany("INSERT INTO dealers (id,name,level,code,parent_id,mobile,state) VALUES (?,?,?,?,?,?,?)", [d + (STATE,) for d in dealers])
 pw = hash_password("Exide@123")
-con.executemany("INSERT INTO users (dealer_id, password_hash) VALUES (?,?)", [(d[0], pw) for d in dealers])
-con.executemany("INSERT INTO shops (name, owner_name, mobile, parent_dealer_id) VALUES (?,?,?,?)", [
-    ("Balaji Cycle Works", "Balaji", "9700000001", 5),
-    ("Durga Garage", "Durga Prasad", "9700000002", 5),
-    ("Om Sai Electricals", "Naresh", "9700000003", 3),
-])
+# Admin and State dealer can log in right away. Mandal and sub dealers start un-activated: they activate with an OTP on first login.
+con.executemany("INSERT INTO users (dealer_id, password_hash) VALUES (?,?)", [(d[0], pw if d[0] <= 2 else None) for d in dealers])
 con.executemany("INSERT INTO products (model_name,battery_type,capacity_ah,mrp,warranty_months) VALUES (?,?,?,?,?)", [
     ("Xplore XLTZ4", "BIKE", 3, 1450, 24),
     ("Matrix MTRED40LBH", "CAR", 40, 5200, 36),

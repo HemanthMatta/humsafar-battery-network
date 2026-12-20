@@ -4,10 +4,10 @@ from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
-from . import billing, inventory
+from . import account, billing, customer, inventory, members, points, registration
 from .db import get_db
 from .deps import current_dealer
-from .security import create_token, verify_password
+from .security import create_customer_token, create_token, verify_password
 
 app = FastAPI(title="Humsafar Battery Network API", version="0.1.0")
 MAX_ATTEMPTS, LOCK_SECONDS = 5, 15 * 60
@@ -39,28 +39,42 @@ def visible_codes(db, d) -> dict:
 
 def profile(db, d) -> dict:
     return {"id": d["id"], "name": d["name"], "level": d["level"], "mobile": d["mobile"],
-            "district": d["district"], "mandal": d["mandal"], "codes": visible_codes(db, d)}
+            "district": d["district"], "mandal": d["mandal"], "codes": visible_codes(db, d),
+            "owner_name": d["owner_name"], "address": d["address"], "pincode": d["pincode"], "latitude": d["latitude"], "longitude": d["longitude"]}
+
+
+def guard(db, table, row, passkey):
+    """Checks passkey with lockout. Works for dealer users and customers (same columns)."""
+    if row["password_hash"] is None:
+        raise HTTPException(403, "Account not activated yet. Use 'First time? Activate account'")
+    if row["locked_until"] > time.time():
+        raise HTTPException(423, "Too many wrong attempts. Try again in 15 minutes")
+    if not verify_password(passkey, row["password_hash"]):
+        attempts = row["failed_attempts"] + 1
+        locked = int(time.time()) + LOCK_SECONDS if attempts >= MAX_ATTEMPTS else 0
+        db.execute(f"UPDATE {table} SET failed_attempts = ?, locked_until = ? WHERE id = ?", (0 if locked else attempts, locked, row["id"]))
+        db.commit()
+        raise HTTPException(401, "Wrong passkey")
+    db.execute(f"UPDATE {table} SET failed_attempts = 0, locked_until = 0 WHERE id = ?", (row["id"],))
+    db.commit()
 
 
 @app.post("/api/auth/login")
 def login(body: LoginIn, db=Depends(get_db)):
     d = find_dealer(db, body.mobile)
-    user = db.execute("SELECT * FROM users WHERE dealer_id = ?", (d["id"],)).fetchone() if d else None
-    if not d or not user:
-        raise HTTPException(401, "This mobile number is not registered")
-    if user["locked_until"] > time.time():
-        raise HTTPException(423, "Too many wrong attempts. Try again in 15 minutes")
-    if not verify_password(body.passkey, user["password_hash"]):
-        attempts = user["failed_attempts"] + 1
-        locked = int(time.time()) + LOCK_SECONDS if attempts >= MAX_ATTEMPTS else 0
-        db.execute("UPDATE users SET failed_attempts = ?, locked_until = ? WHERE id = ?",
-                   (0 if locked else attempts, locked, user["id"]))
+    if d:
+        user = db.execute("SELECT * FROM users WHERE dealer_id = ?", (d["id"],)).fetchone()
+        guard(db, "users", user, body.passkey)
+        db.execute("UPDATE users SET last_login = CURRENT_TIMESTAMP WHERE id = ?", (user["id"],))
         db.commit()
-        raise HTTPException(401, "Wrong passkey")
-    db.execute("UPDATE users SET failed_attempts = 0, locked_until = 0, last_login = CURRENT_TIMESTAMP WHERE id = ?",
-               (user["id"],))
-    db.commit()
-    return {"token": create_token(d["id"], d["level"]), "profile": profile(db, d)}
+        return {"token": create_token(d["id"], d["level"]), "profile": profile(db, d)}
+    mobile = body.mobile.strip()
+    cust = db.execute("SELECT * FROM customers WHERE mobile = ?", (mobile,)).fetchone() if re.fullmatch(r"\d{10}", mobile) else None
+    if not cust:
+        raise HTTPException(401, "This mobile number is not registered")
+    guard(db, "customers", cust, body.passkey)
+    name = f"{cust['first_name']} {cust['last_name'] or ''}".strip()
+    return {"token": create_customer_token(cust["id"]), "profile": {"level": "CUSTOMER", "name": name, "mobile": mobile}}
 
 
 @app.get("/api/me")
@@ -75,18 +89,23 @@ def network(d=Depends(current_dealer), db=Depends(get_db)):
         return [dict(r) for r in db.execute(sql, args).fetchall()]
 
     if d["level"] == "ADMIN":
-        return {"dealers": rows("SELECT id, name, level, code, mobile FROM dealers WHERE level = 'STATE'"), "shops": []}
+        return {"dealers": rows("SELECT d.id, d.name, d.level, d.code, d.mobile, (u.password_hash IS NOT NULL) AS activated FROM dealers d JOIN users u ON u.dealer_id = d.id WHERE d.level = 'STATE'"), "shops": []}
     if d["level"] == "STATE":
-        return {"dealers": rows("SELECT id, name, level, code, mobile, mandal FROM dealers WHERE parent_id = ?", d["id"]),
+        return {"dealers": rows("SELECT d.id, d.name, d.level, d.code, d.mobile, d.mandal, (u.password_hash IS NOT NULL) AS activated FROM dealers d JOIN users u ON u.dealer_id = d.id WHERE d.parent_id = ?", d["id"]),
                 "shops": []}
     shops = rows("SELECT id, name, owner_name, mobile FROM shops WHERE parent_dealer_id = ?", d["id"])
-    subs = rows("SELECT id, name, level, code, mobile FROM dealers WHERE parent_id = ?", d["id"]) \
+    subs = rows("SELECT d.id, d.name, d.level, d.code, d.mobile, (u.password_hash IS NOT NULL) AS activated FROM dealers d JOIN users u ON u.dealer_id = d.id WHERE d.parent_id = ?", d["id"]) \
         if d["level"] == "MANDAL" else []
     return {"dealers": subs, "shops": shops}
 
 
 app.include_router(inventory.router)
 app.include_router(billing.router)
+app.include_router(account.router)
+app.include_router(members.router)
+app.include_router(customer.router)
+app.include_router(registration.router)
+app.include_router(points.router)
 app.mount("/app", StaticFiles(directory=Path(__file__).resolve().parent.parent / "frontend", html=True), name="web")
 
 
