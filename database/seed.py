@@ -35,20 +35,24 @@ for prefix, pid, n in [("EXB", 1, 30), ("EXC", 2, 30), ("EXI", 3, 15)]:   # seri
     con.executemany("INSERT INTO batteries (serial_no, product_id, factory_id, manufactured_on) VALUES (?,?,1,'2026-12-01')",
                     [(f"{prefix}{i:06d}", pid) for i in range(1, n + 1)])
 con.executemany("INSERT INTO points_rules (dealer_level,event,battery_type,points_per_unit) VALUES (?,?,?,?)", [
-    ("STATE","PURCHASE","BIKE",1), ("STATE","PURCHASE","CAR",3), ("STATE","PURCHASE","INVERTER",5),
-    ("MANDAL","PURCHASE","BIKE",2), ("MANDAL","PURCHASE","CAR",5), ("MANDAL","PURCHASE","INVERTER",8),
-    ("MANDAL","REGISTRATION","BIKE",3), ("MANDAL","REGISTRATION","CAR",8), ("MANDAL","REGISTRATION","INVERTER",12),
-    ("SUB","PURCHASE","BIKE",2), ("SUB","PURCHASE","CAR",4), ("SUB","PURCHASE","INVERTER",6),
-    ("SUB","REGISTRATION","BIKE",4), ("SUB","REGISTRATION","CAR",10), ("SUB","REGISTRATION","INVERTER",15),
+    ("STATE","PURCHASE","BIKE",5), ("STATE","PURCHASE","CAR",15), ("STATE","PURCHASE","INVERTER",25),
+    ("MANDAL","PURCHASE","BIKE",10), ("MANDAL","PURCHASE","CAR",25), ("MANDAL","PURCHASE","INVERTER",40),
+    ("MANDAL","REGISTRATION","BIKE",15), ("MANDAL","REGISTRATION","CAR",40), ("MANDAL","REGISTRATION","INVERTER",60),
+    ("SUB","PURCHASE","BIKE",10), ("SUB","PURCHASE","CAR",20), ("SUB","PURCHASE","INVERTER",30),
+    ("SUB","REGISTRATION","BIKE",20), ("SUB","REGISTRATION","CAR",50), ("SUB","REGISTRATION","INVERTER",75),
 ])
-con.executemany("INSERT INTO tiers (dealer_level,name,min_yearly_sales,benefits) VALUES (?,?,?,?)", [
-    ("MANDAL","Silver",100,"Base rewards"), ("MANDAL","Gold",300,"Extra 5% points + trip voucher"),
-    ("MANDAL","Platinum",600,"Extra 10% points + cash bonus"),
-    ("SUB","Silver",100,"Base rewards"), ("SUB","Gold",250,"Extra 5% points"), ("SUB","Platinum",500,"Extra 10% points + cash bonus"),
+# Tiers by batteries sold in the financial year (1 April to 31 March). Bonus % is added on every points credit while in the tier.
+con.executemany("INSERT INTO tiers (dealer_level,name,min_yearly_sales,bonus_percent,benefits) VALUES (?,?,?,?,?)", [
+    ("STATE","Member",0,0,"Base points"), ("STATE","Silver",500,2,"2% bonus points"), ("STATE","Gold",1500,5,"5% bonus points, gift vouchers"), ("STATE","Platinum",3000,10,"10% bonus points, cash rewards"),
+    ("MANDAL","Member",0,0,"Base points"), ("MANDAL","Silver",100,2,"2% bonus points"), ("MANDAL","Gold",300,5,"5% bonus points, cash rewards"), ("MANDAL","Platinum",600,10,"10% bonus points, top cash rewards"),
+    ("SUB","Member",0,0,"Base points"), ("SUB","Silver",100,2,"2% bonus points"), ("SUB","Gold",250,5,"5% bonus points, cash rewards"), ("SUB","Platinum",500,10,"10% bonus points, top cash rewards"),
 ])
-con.execute("INSERT INTO schemes (dealer_level,name,buy_qty,free_qty) VALUES ('MANDAL','15+1 Offer',15,1)")
+con.executemany("INSERT INTO schemes (dealer_level,name,buy_qty,free_qty) VALUES (?,?,?,?)", [
+    ("STATE","50+2 Bulk Offer",50,2), ("MANDAL","15+1 Offer",15,1), ("SUB","10+1 Offer",10,1),
+])
 con.executemany("INSERT INTO rewards (title,reward_type,points_required,min_tier) VALUES (?,?,?,?)", [
-    ("Amazon Gift Voucher Rs.1000", "VOUCHER", 500, "Silver"), ("Cash Rs.5000", "CASH", 2500, "Gold"),
+    ("Gift voucher Rs.500","VOUCHER",500,"Member"), ("Gift voucher Rs.1000","VOUCHER",1000,"Silver"),
+    ("Cash Rs.2500","CASH",2500,"Gold"), ("Cash Rs.5000","CASH",5000,"Platinum"),
 ])
 con.commit()
 print("Database ready:", DB)

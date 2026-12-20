@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;1,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/app.css"><title>Redemptions | Exide Network</title></head>
+<body>
+<header class="top" id="top"></header>
+<main>
+<h2 class="page">Redemptions</h2><p class="sub">Verify each request, then release the voucher or cash. A rejected request refunds the points.</p>
+<div class="panel"><div class="row"><div><label for="filter">Show</label><select id="filter"><option value="REQUESTED">Waiting for verification</option><option value="APPROVED">Verified, waiting for release</option><option value="RELEASED">Released</option><option value="REJECTED">Rejected</option><option value="">All</option></select></div></div>
+<div class="msg" id="msg" role="alert"></div><div class="scroll" id="list" style="margin-top:14px"></div></div>
+</main>
+<script src="js/common.js"></script>
+<script src="js/redemptions.js"></script>
+</body></html>

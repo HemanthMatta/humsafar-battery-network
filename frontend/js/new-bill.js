@@ -44,5 +44,11 @@
       location.href = "bills.html?id=" + r.id;
     } catch (e) { notice(msg, e.message); btn.disabled = false; }
   };
+  function hint() {
+    const b = buyers.find((x) => `${x.type}:${x.id}` === buyerSel.value), sc = b && b.scheme;
+    document.getElementById("schemeHint").textContent = sc
+      ? `${sc.name}: in every ${sc.buy_qty + sc.free_qty} batteries of one model, ${sc.free_qty} ${sc.free_qty > 1 ? "are" : "is"} free for this buyer (applied automatically).` : "";
+  }
+  buyerSel.onchange = hint; hint();
   render();
 })();

@@ -4,6 +4,7 @@ from pydantic import BaseModel
 from .db import get_db
 from .deps import current_dealer
 from .points import rule_map
+from .programme import active_scheme, credit_bonus
 
 router = APIRouter(prefix="/api/bills")
 PRICE_FACTOR = {"ADMIN": 0.70, "STATE": 0.78, "MANDAL": 0.85, "SUB": 0.92}   # demo price list: share of MRP by seller level
@@ -19,7 +20,7 @@ def buyers_for(db, d):
         rows = db.execute("SELECT id, name, code, level FROM dealers WHERE parent_id = ? ORDER BY name", (d["id"],)).fetchall()
     else:
         rows = []
-    out += [{"type": "DEALER", "id": r["id"], "name": r["name"], "code": r["code"], "level": r["level"]} for r in rows]
+    out += [{"type": "DEALER", "id": r["id"], "name": r["name"], "code": r["code"], "level": r["level"], "scheme": active_scheme(db, r["level"])} for r in rows]
     if d["level"] in ("MANDAL", "SUB"):
         for r in db.execute("SELECT id, name FROM shops WHERE parent_dealer_id = ? ORDER BY name", (d["id"],)):
             out.append({"type": "SHOP", "id": r["id"], "name": r["name"], "code": None, "level": "SHOP"})
@@ -58,7 +59,7 @@ def create_bill(body: BillIn, d=Depends(current_dealer), db=Depends(get_db)):
     try:
         marks = ",".join("?" * len(serials))
         found = {r["serial_no"]: r for r in db.execute(
-            f"SELECT b.serial_no, b.status, b.holder_dealer_id, p.mrp, p.gst_percent, p.battery_type FROM batteries b "
+            f"SELECT b.serial_no, b.status, b.holder_dealer_id, p.mrp, p.gst_percent, p.battery_type, p.id AS product_id FROM batteries b "
             f"JOIN products p ON p.id = b.product_id WHERE b.serial_no IN ({marks})", serials)}
 
         def owned(r):
@@ -68,12 +69,22 @@ def create_bill(body: BillIn, d=Depends(current_dealer), db=Depends(get_db)):
         if bad:
             raise HTTPException(400, f"Not in your stock: {', '.join(bad[:5])}" + (" ..." if len(bad) > 5 else ""))
 
+        is_dealer = buyer["type"] == "DEALER"
+        scheme = active_scheme(db, buyer["level"]) if is_dealer else None     # e.g. 15+1: in every 16 of one model, 1 is free
+        free = set()
+        if scheme:
+            block, by_model = scheme["buy_qty"] + scheme["free_qty"], {}
+            for s_no in serials:
+                by_model.setdefault(found[s_no]["product_id"], []).append(s_no)
+            for group in by_model.values():
+                n_free = (len(group) // block) * scheme["free_qty"]
+                free.update(group[len(group) - n_free:])
         items, subtotal, gst_total = [], 0.0, 0.0
-        for s in serials:
-            r = found[s]
-            price = round(r["mrp"] * PRICE_FACTOR[d["level"]], 2)
+        for s_no in serials:
+            r = found[s_no]
+            price = 0.0 if s_no in free else round(r["mrp"] * PRICE_FACTOR[d["level"]], 2)
             gst = round(price * r["gst_percent"] / 100, 2)
-            items.append((s, price, gst, round(price + gst, 2)))
+            items.append((s_no, price, gst, round(price + gst, 2), scheme["name"] if s_no in free else None))
             subtotal, gst_total = subtotal + price, gst_total + gst
 
         bill_no = next_bill_no(db, d, year)
@@ -84,7 +95,7 @@ def create_bill(body: BillIn, d=Depends(current_dealer), db=Depends(get_db)):
             (bill_no, d["id"], buyer["type"], buyer["id"] if is_dealer else None, None if is_dealer else buyer["id"],
              stamp, round(subtotal, 2), round(gst_total, 2), round(subtotal + gst_total, 2)))
         bill_id = cur.lastrowid
-        db.executemany("INSERT INTO bill_items (bill_id, serial_no, price, gst_amount, total) VALUES (?,?,?,?,?)",
+        db.executemany("INSERT INTO bill_items (bill_id, serial_no, price, gst_amount, total, scheme_name) VALUES (?,?,?,?,?,?)",
                        [(bill_id, *i) for i in items])
         status = STATUS_FOR[buyer["level"]] if is_dealer else "WITH_SHOP"
         for s in serials:
@@ -93,12 +104,14 @@ def create_bill(body: BillIn, d=Depends(current_dealer), db=Depends(get_db)):
             db.execute("INSERT INTO battery_movements (serial_no, from_dealer_id, to_dealer_id, to_shop_id, bill_id, moved_at) VALUES (?,?,?,?,?,?)",
                        (s, d["id"], buyer["id"] if is_dealer else None, None if is_dealer else buyer["id"], bill_id, stamp))
         if is_dealer:                      # purchase points go to the buying dealer, by battery type
-            rules = rule_map(db)
+            rules, base = rule_map(db), 0
             for s_no in serials:
                 pts = rules.get((buyer["level"], "PURCHASE", found[s_no]["battery_type"]), 0)
                 if pts:
+                    base += pts
                     db.execute("INSERT OR IGNORE INTO points_ledger (dealer_id, serial_no, event, points, created_at) VALUES (?,?,'PURCHASE',?,?)",
                                (buyer["id"], s_no, pts, stamp))
+            credit_bonus(db, buyer["id"], buyer["level"], base, stamp)
         db.commit()
     except Exception:
         db.rollback()
@@ -139,7 +152,7 @@ def bill_detail(bill_id: int, d=Depends(current_dealer), db=Depends(get_db)):
         buyer = {"name": f"{c['first_name']} {c['last_name'] or ''}".strip(), "mobile": c["mobile"], "level": "CUSTOMER", "code": None}
     reg = db.execute("SELECT vehicle_type, vehicle_number, warranty_start, warranty_end FROM battery_registrations WHERE bill_id = ?", (bill_id,)).fetchone()
     items = db.execute(
-        "SELECT i.serial_no, p.model_name, p.battery_type, p.warranty_months, p.gst_percent, i.price, i.gst_amount, i.total "
+        "SELECT i.serial_no, p.model_name, p.battery_type, p.warranty_months, p.gst_percent, i.price, i.gst_amount, i.total, i.scheme_name "
         "FROM bill_items i JOIN batteries bt ON bt.serial_no = i.serial_no JOIN products p ON p.id = bt.product_id "
         "WHERE i.bill_id = ? ORDER BY i.id", (bill_id,)).fetchall()
     return {"id": b["id"], "bill_no": b["bill_no"], "bill_date": b["bill_date"], "subtotal": b["subtotal"],

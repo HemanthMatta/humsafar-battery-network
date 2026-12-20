@@ -4,7 +4,7 @@ from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
-from . import account, billing, customer, inventory, members, points, registration
+from . import account, billing, customer, inventory, members, points, programme, registration, rewards
 from .db import get_db
 from .deps import current_dealer
 from .security import create_customer_token, create_token, verify_password
@@ -106,6 +106,8 @@ app.include_router(members.router)
 app.include_router(customer.router)
 app.include_router(registration.router)
 app.include_router(points.router)
+app.include_router(programme.router)
+app.include_router(rewards.router)
 app.mount("/app", StaticFiles(directory=Path(__file__).resolve().parent.parent / "frontend", html=True), name="web")
 
 

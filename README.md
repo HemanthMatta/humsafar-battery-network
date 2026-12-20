@@ -34,6 +34,12 @@ Battery distribution and rewards platform for Andhra Pradesh. Tracks every batte
 - Customer battery registration by mandal/sub dealers with customer OTP, warranty dates and a customer bill
 - Points ledger: purchase points and registration points by battery type
 
+**Phase 4**
+- Dealer tiers by batteries sold in the financial year (1 April to 31 March): Member, Silver, Gold, Platinum, each with bonus points on every purchase and registration
+- Schemes such as 15+1 applied automatically on the purchase bill (the free batteries carry zero price and still earn points)
+- Rewards (gift vouchers, cash) with a minimum tier; dealers redeem from the app, points are held at once, Exide HQ verifies and releases, or rejects and the points are refunded
+- Admin screens for redemptions and for tiers, schemes, rewards and points rules
+
 ## Run (Windows)
 ```bash
 python -m venv venv
@@ -58,10 +64,9 @@ The mandal and sub dealer mobile numbers are placeholders. To test with real peo
 2. Log in as Admin and bill batteries to the State dealer, then State to Mandal, then Mandal to a sub dealer.
 3. Activate a sub dealer, log in, open **Register battery** and register one to a customer.
 4. Register as a customer with the same mobile number and see the battery, warranty and seller codes.
-5. Open **Track serial** and **Points**.
+5. Open **Track serial**, **Points** and **Rewards**; as Admin, approve and release a redemption under **Redemptions**.
 
 ## Roadmap
-- Phase 4: yearly tiers (financial year Apr-Mar), 15+1 schemes, rewards and redemption approval
 - Phase 5: customer lookup by serial number, fitments and nearby dealer prices, real SMS
 
 **Stack:** Python, FastAPI, SQLite (PostgreSQL-ready), HTML/CSS/JS, Leaflet + OpenStreetMap

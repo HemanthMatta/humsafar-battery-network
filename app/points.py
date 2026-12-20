@@ -17,7 +17,7 @@ def my_points(d=Depends(current_dealer), db=Depends(get_db)):
     by_event = [dict(r) for r in db.execute(
         "SELECT event, COUNT(*) AS entries, SUM(points) AS points FROM points_ledger WHERE dealer_id = ? GROUP BY event", (d["id"],))]
     ledger = [dict(r) for r in db.execute(
-        "SELECT l.created_at, l.event, l.points, l.serial_no, p.model_name, p.battery_type FROM points_ledger l "
+        "SELECT l.created_at, l.event, l.points, l.serial_no, l.note, p.model_name, p.battery_type FROM points_ledger l "
         "LEFT JOIN batteries b ON b.serial_no = l.serial_no LEFT JOIN products p ON p.id = b.product_id "
         "WHERE l.dealer_id = ? ORDER BY l.id DESC LIMIT 200", (d["id"],))]
     return {"balance": sum(e["points"] for e in by_event), "by_event": by_event, "ledger": ledger}

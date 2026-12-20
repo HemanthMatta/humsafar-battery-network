@@ -78,7 +78,8 @@ CREATE TABLE bill_items (
   id INTEGER PRIMARY KEY,
   bill_id INTEGER NOT NULL REFERENCES bills(id),
   serial_no TEXT NOT NULL REFERENCES batteries(serial_no),
-  price REAL NOT NULL, gst_amount REAL NOT NULL, total REAL NOT NULL
+  price REAL NOT NULL, gst_amount REAL NOT NULL, total REAL NOT NULL,
+  scheme_name TEXT                        -- set when the battery is free under a scheme such as 15+1
 );
 
 CREATE TABLE battery_movements (         -- full journey: factory -> state -> mandal -> sub/shop -> customer
@@ -127,8 +128,9 @@ CREATE TABLE points_ledger (
   id INTEGER PRIMARY KEY,
   dealer_id INTEGER NOT NULL REFERENCES dealers(id),
   serial_no TEXT REFERENCES batteries(serial_no),
-  event TEXT NOT NULL CHECK (event IN ('PURCHASE','REGISTRATION','REDEEM','ADJUST')),
+  event TEXT NOT NULL CHECK (event IN ('PURCHASE','REGISTRATION','REDEEM','ADJUST','BONUS')),
   points INTEGER NOT NULL,               -- negative for redemption
+  note TEXT,
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -136,6 +138,7 @@ CREATE TABLE tiers (
   id INTEGER PRIMARY KEY,
   dealer_level TEXT NOT NULL, name TEXT NOT NULL,
   min_yearly_sales INTEGER NOT NULL, benefits TEXT,
+  bonus_percent REAL NOT NULL DEFAULT 0,   -- extra points on every purchase/registration while in this tier
   UNIQUE (dealer_level, name)
 );
 
@@ -143,13 +146,13 @@ CREATE TABLE schemes (                    -- e.g. 15+1 offers
   id INTEGER PRIMARY KEY,
   dealer_level TEXT NOT NULL, name TEXT NOT NULL,
   buy_qty INTEGER NOT NULL, free_qty INTEGER NOT NULL,
-  valid_from TEXT, valid_to TEXT
+  valid_from TEXT, valid_to TEXT, active INTEGER NOT NULL DEFAULT 1
 );
 
 CREATE TABLE rewards (
   id INTEGER PRIMARY KEY,
   title TEXT NOT NULL, reward_type TEXT NOT NULL CHECK (reward_type IN ('VOUCHER','CASH')),
-  points_required INTEGER NOT NULL, min_tier TEXT
+  points_required INTEGER NOT NULL, min_tier TEXT, active INTEGER NOT NULL DEFAULT 1
 );
 
 CREATE TABLE redemptions (
@@ -158,7 +161,8 @@ CREATE TABLE redemptions (
   reward_id INTEGER NOT NULL REFERENCES rewards(id),
   points_used INTEGER NOT NULL,
   status TEXT NOT NULL DEFAULT 'REQUESTED' CHECK (status IN ('REQUESTED','APPROVED','REJECTED','RELEASED')),
-  requested_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, reviewed_at TEXT
+  requested_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, reviewed_at TEXT,
+  admin_note TEXT, voucher_ref TEXT
 );
 
 -- ---------- Fitments ----------

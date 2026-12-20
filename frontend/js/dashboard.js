@@ -5,9 +5,10 @@
   const codes = Object.entries(me.codes).map(([k, v]) => `<div class="code"><small>${labels[k]}</small><strong>${esc(v)}</strong></div>`).join("");
   const st = await api("/api/stock");
   const pts = me.level === "ADMIN" ? null : await api("/api/points");
+  const tier = me.level === "ADMIN" ? null : await api("/api/programme/me");
   $("who").innerHTML = `<h2>${esc(me.name)}</h2><p>${LEVELS[me.level]}${me.mandal ? " | " + esc(me.mandal) : ""} | ${esc(me.mobile)}${me.owner_name ? " | Owner: " + esc(me.owner_name) : ""}</p>
     ${me.address ? `<p>${esc([me.address, me.pincode].filter(Boolean).join(", "))}${me.latitude ? ` | <a class="link" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${me.latitude},${me.longitude}">View on map</a>` : ""}</p>` : ""}<div class="codes">${codes}</div>
-    <p style="margin-top:14px">Batteries in stock: <b>${st.total}</b>${pts ? ` &nbsp;|&nbsp; Reward points: <b>${pts.balance}</b>` : ""}</p>`;
+    <p style="margin-top:14px">Batteries in stock: <b>${st.total}</b>${pts ? ` &nbsp;|&nbsp; Reward points: <b>${pts.balance}</b>` : ""}${tier ? ` &nbsp;|&nbsp; Tier: <b>${esc(tier.tier.name)}</b> (FY ${tier.fy}, ${tier.sales} sold)` : ""}</p>`;
 
   const titles = { ADMIN: "State dealers", STATE: "Mandal dealers", MANDAL: "Sub dealers", SUB: "" };
   const hasShops = me.level === "MANDAL" || me.level === "SUB";

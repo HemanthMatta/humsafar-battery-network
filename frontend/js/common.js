@@ -3,7 +3,8 @@ if (!token) location.href = "index.html";
 
 const LOGO = '<span class="brand"><svg viewBox="0 0 40 24" aria-hidden="true"><rect x="1" y="3" width="32" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="2.5"/><rect x="34" y="9" width="4" height="6" rx="1" fill="currentColor"/><path d="M19 5l-6 8h5l-2 6 8-9h-5z" fill="currentColor"/></svg><b>EXIDE</b></span>';
 const PAGES = [["dashboard.html", "Dashboard"], ["stock.html", "Stock"], ["new-bill.html", "New bill"], ["register.html", "Register battery", ["MANDAL", "SUB"]],
-  ["bills.html", "Bills"], ["points.html", "Points", ["STATE", "MANDAL", "SUB"]], ["track.html", "Track serial"]];
+  ["bills.html", "Bills"], ["points.html", "Points", ["STATE", "MANDAL", "SUB"]], ["rewards.html", "Rewards", ["STATE", "MANDAL", "SUB"]],
+  ["redemptions.html", "Redemptions", ["ADMIN"]], ["programme.html", "Programme", ["ADMIN"]], ["track.html", "Track serial"]];
 const LEVELS = { ADMIN: "Exide admin", STATE: "State dealer", MANDAL: "Mandal dealer", SUB: "Sub dealer", SHOP: "Shop", CUSTOMER: "Customer" };
 
 async function api(path, opts = {}) {

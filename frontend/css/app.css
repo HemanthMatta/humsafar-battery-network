@@ -71,3 +71,10 @@ input[readonly]{background:var(--soft);color:var(--grey)}
 .bcard h3{font-size:1.4rem}
 .ok-tag{background:#EAF6EE;color:#1E6B3A}.bad-tag{background:#FDECEE;color:var(--red-d)}
 @media (max-width:520px){.two{grid-template-columns:1fr}}
+
+.bar{height:12px;background:var(--line);border-radius:6px;overflow:hidden;margin:10px 0 4px}
+.bar span{display:block;height:100%;background:var(--red)}
+.tierbadge{display:inline-block;background:var(--red);color:#fff;padding:4px 16px;border-radius:4px;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:1.6rem;font-weight:700}
+.pending-tag{background:#FFF4DB;color:#8A5A00}.done-tag{background:#E8EEF3;color:#26425A}
+td input{padding:6px 8px;min-width:120px}
+.sm{padding:6px 12px;font-size:.85rem}

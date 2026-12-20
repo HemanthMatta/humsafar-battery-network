@@ -20,8 +20,8 @@
       view.innerHTML = `<p class="noprint"><a class="link" href="bills.html">&larr; All bills</a> &nbsp; <button class="btn alt" onclick="window.print()">Print bill</button></p>
       <div class="sheet"><header><div>${LOGO}</div><div style="text-align:right"><h2>Tax invoice</h2><b>${esc(b.bill_no)}</b><br>${day(b.bill_date)}</div></header>
       <div class="parties"><div><h4>Sold by</h4>${party(b.seller)}</div><div><h4>Billed to</h4>${party(b.buyer)}</div></div>
-      <div class="scroll">${table(b.items, [["Model", "model_name"], ["Serial number", "serial_no", "num"], ["Warranty", "warranty_months", "", (r) => r.warranty_months + " months"],
-        ["Price", "price", "r", (r) => money(r.price)], ["GST", "gst_amount", "r", (r) => money(r.gst_amount)], ["Total", "total", "r", (r) => money(r.total)]])}</div>
+      <div class="scroll">${table(b.items, [["Model", "model_name", "", (r) => esc(r.model_name) + (r.scheme_name ? ` <small>(${esc(r.scheme_name)}: free)</small>` : "")], ["Serial number", "serial_no", "num"], ["Warranty", "warranty_months", "", (r) => r.warranty_months + " months"],
+        ["Price", "price", "r", (r) => (r.scheme_name ? "Free" : money(r.price))], ["GST", "gst_amount", "r", (r) => (r.scheme_name ? "-" : money(r.gst_amount))], ["Total", "total", "r", (r) => (r.scheme_name ? "Free" : money(r.total))]])}</div>
       <div class="totals"><div><span>Subtotal</span><span>${money(b.subtotal)}</span></div><div><span>GST (${gst}%)</span><span>${money(b.gst_total)}</span></div>
       <div class="grand"><span>Total</span><span>${money(b.total)}</span></div></div>
       ${b.registration ? `<p style="margin-top:20px"><b>Warranty:</b> ${day(b.registration.warranty_start)} to ${day(b.registration.warranty_end)}${b.registration.vehicle_number ? ` &nbsp;|&nbsp; <b>Vehicle:</b> ${esc(b.registration.vehicle_type)} ${esc(b.registration.vehicle_number)}` : ""}</p>` : `<p class="sub" style="margin-top:20px">Warranty starts when the battery is registered to the customer.</p>`}</div>`;

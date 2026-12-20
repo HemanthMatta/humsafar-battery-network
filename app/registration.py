@@ -8,6 +8,7 @@ from .billing import next_bill_no
 from .db import get_db
 from .deps import current_dealer
 from .points import rule_map
+from .programme import credit_bonus
 
 router = APIRouter(prefix="/api/registrations")
 VEHICLES = {"BIKE", "CAR", "BUS", "LORRY", "OTHER"}
@@ -120,6 +121,7 @@ def register(body: RegIn, d=Depends(current_dealer), db=Depends(get_db)):
         if pts:
             db.execute("INSERT OR IGNORE INTO points_ledger (dealer_id, serial_no, event, points, created_at) VALUES (?,?,'REGISTRATION',?,?)",
                        (d["id"], b["serial_no"], pts, stamp))
+            credit_bonus(db, d["id"], d["level"], pts, stamp)
         db.commit()
     except Exception:
         db.rollback()
